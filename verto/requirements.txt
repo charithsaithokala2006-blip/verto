@@ -1,0 +1,12 @@
+fastapi==0.111.0
+uvicorn==0.30.1
+pydantic==2.7.4
+numpy==1.26.4
+scipy==1.12.0
+opencv-python-headless==4.9.0.80
+trimesh==4.4.1
+onnxruntime==1.18.0
+mediapipe==0.10.14
+httpx==0.27.0
+torch>=2.0.0
+smplx>=0.1.28

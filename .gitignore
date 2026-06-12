@@ -1,0 +1,8 @@
+﻿venv/
+verto/venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.DS_Store
+*.log
+*.sqlite3

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VERTO // Mesh-Lite Holographic Try-On</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Google Fonts: Inter and Orbitron -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Orbitron:wght@400;600;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Import Map for ES Modules without a build step -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Left Sidebar: Controls & Configuration -->
+    <aside class="sidebar sidebar-left">
+      <div class="brand">
+        <span class="brand-verto">VERTO</span>
+        <span class="brand-sub">// MESH-LITE</span>
+      </div>
+
+      <!-- Upload Container -->
+      <section class="panel panel-upload">
+        <h2 class="panel-title">1. Capture Image</h2>
+        <div id="dropzone" class="dropzone">
+          <input type="file" id="file-input" accept="image/*" class="file-input">
+          <div class="dropzone-content">
+            <svg class="upload-icon" viewBox="0 0 24 24" width="24" height="24">
+              <path fill="currentColor" d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+            </svg>
+            <p class="upload-text">Drag & drop your photo</p>
+            <span class="upload-browse">or browse files</span>
+          </div>
+        </div>
+        
+        <!-- Scanner Progress overlay -->
+        <div id="scan-status" class="scan-status hidden">
+          <div class="scanner-line"></div>
+          <div class="scan-label">SCANNING FRAME...</div>
+          <div class="progress-bar-container">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Avatar Status & Details -->
+      <section class="panel panel-avatar">
+        <h2 class="panel-title">Avatar Status</h2>
+        <div class="status-indicator">
+          <span class="status-dot green"></span>
+          <span id="status-text" class="status-text">SYSTEM STANDBY</span>
+        </div>
+        
+        <!-- Physical Measurement Readout -->
+        <div class="measurements-list">
+          <div class="measurement-item">
+            <span>Stature Height</span>
+            <span id="m-height">--</span>
+          </div>
+          <div class="measurement-item">
+            <span>Shoulder Width</span>
+            <span id="m-shoulder">--</span>
+          </div>
+          <div class="measurement-item">
+            <span>Torso Height</span>
+            <span id="m-torso">--</span>
+          </div>
+          <div class="measurement-item">
+            <span>Leg Inseam</span>
+            <span id="m-inseam">--</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Garment Selection -->
+      <section class="panel panel-garment">
+        <h2 class="panel-title">2. Select Garment</h2>
+        <div class="garment-grid">
+          <button class="btn btn-garment active" data-garment="shirt">
+            <span class="garment-label">Shirt</span>
+            <span class="garment-sub">Torso fit</span>
+          </button>
+          <button class="btn btn-garment" data-garment="dress">
+            <span class="garment-label">Dress</span>
+            <span class="garment-sub">Full drape</span>
+          </button>
+          <button class="btn btn-garment" data-garment="jacket">
+            <span class="garment-label">Jacket</span>
+            <span class="garment-sub">Heavy coat</span>
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Canvas: Three.js Rendering World -->
+    <main class="canvas-container" id="canvas-container">
+      <div class="canvas-overlay">
+        <div class="overlay-left">
+          <span>RENDER: WEBGL 2.0</span>
+          <span>SHADING: HOLOGRAPHIC outline</span>
+        </div>
+        <div class="overlay-right">
+          <span>FPS: <span id="fps-counter">60</span></span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: Fit Diagnostics & Purchase -->
+    <aside class="sidebar sidebar-right">
+      <section class="panel panel-fit">
+        <h2 class="panel-title">3. Fit Assessment</h2>
+        
+        <!-- Dynamic FitScore Visual Widget -->
+        <div class="fit-score-widget">
+          <div class="fit-score-ring">
+            <svg class="score-svg" viewBox="0 0 36 36">
+              <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="score-fill" class="ring-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <div id="score-number" class="score-number">--</div>
+          </div>
+          <div id="score-label" class="score-label">No Avatar Loaded</div>
+        </div>
+      </section>
+
+      <!-- Color Swatches -->
+      <section class="panel panel-colors">
+        <h2 class="panel-title">Fabric Palette</h2>
+        <div class="color-swatches" id="color-swatches">
+          <!-- Swatches generated by app.js -->
+        </div>
+      </section>
+
+      <!-- Purchase / Action Panel -->
+      <section class="panel panel-buy">
+        <div class="product-price">
+          <span class="price-label">MSRP Value</span>
+          <span class="price-val">$89.00</span>
+        </div>
+        <button id="btn-buy" class="btn btn-buy-now">
+          <span>PROCEED TO PURCHASE</span>
+          <svg class="arrow-icon" viewBox="0 0 24 24" width="18" height="18">
+            <path fill="currentColor" d="M5 13h11.86l-5.43 5.43 1.42 1.42L21.14 12l-8.29-8.29-1.42 1.42L16.86 11H5v2z"/>
+          </svg>
+        </button>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Main scripts -->
+  <script type="module" src="physidrape.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
